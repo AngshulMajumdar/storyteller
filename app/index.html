@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storyteller</title>
+<style>
+:root{--bg:#f3f5f2;--ink:#1d2a2b;--soft:#5b6b6a;--line:#cdd6d1;--field:#fff;--act:#0f5c5a;--on:#fff;--warn:#a3341f}
+@media(prefers-color-scheme:dark){:root{--bg:#121b1d;--ink:#e3eae6;--soft:#9aaba8;--line:#2e3d3f;--field:#1a2628;--act:#7cc7bd;--on:#0d1718;--warn:#f0957f}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:42rem;margin:0 auto;padding:1.5rem 1.1rem 5rem}
+header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1.5rem}
+header b{font:600 1.15rem Georgia,serif}
+h1{font:600 clamp(1.7rem,6vw,2.4rem)/1.15 Georgia,serif;margin:0 0 1rem;text-wrap:balance}
+h2{font-size:1rem;margin:2.5rem 0 .5rem}
+label{display:block;font-weight:600;margin:1.1rem 0 .35rem}
+textarea,select,input{width:100%;font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:.7rem}
+textarea{min-height:15rem;resize:vertical}
+:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+button{font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--act);padding:.7rem 1.2rem;cursor:pointer;background:var(--act);color:var(--on)}
+button.quiet{background:none;color:var(--act)}
+button.link{border:0;background:none;color:var(--act);padding:.4rem 0}
+button:disabled{opacity:.55;cursor:default}
+.row{display:flex;justify-content:space-between;gap:1rem;color:var(--soft);font-size:.9rem;align-items:center}
+.two{display:grid;gap:0 1rem}
+@media(min-width:34rem){.two{grid-template-columns:1fr 1fr}}
+.go{margin-top:1.5rem;display:flex;gap:.8rem;flex-wrap:wrap}
+#msg{color:var(--warn);margin:1rem 0;overflow-wrap:anywhere}
+#msg:empty{display:none}
+ol.steps{list-style:none;padding:0;margin:1rem 0}
+ol.steps li{padding:.7rem 0;border-bottom:1px solid var(--line);color:var(--soft);display:flex;justify-content:space-between;gap:1rem}
+ol.steps li.now{color:var(--ink);font-weight:600}
+audio{width:100%;margin:.5rem 0}
+#story p{font:1.14rem/1.7 Georgia,serif;margin:0 0 1.1rem;overflow-wrap:anywhere}
+.note{color:var(--soft);font-size:.9rem}
+details{border-top:1px solid var(--line);padding:.8rem 0}
+summary{cursor:pointer;font-weight:600}
+del{color:var(--soft)}ins{text-decoration:none;font-weight:500}
+ul.plain{list-style:none;padding:0;margin:0}ul.plain li{border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:1rem}
+ul.plain button{text-align:left}
+</style>
+</head>
+<body>
+<main>
+<header><b>Storyteller</b><button class="link" id="new" hidden>New story</button></header>
+<p id="msg" role="alert"></p>
+
+<form id="gate" hidden>
+<h1>Enter your access code</h1>
+<label for="code">Access code</label><input id="code" autocomplete="off" autocapitalize="none" spellcheck="false">
+<div class="go"><button>Continue</button></div>
+</form>
+
+<form id="make" hidden>
+<h1>Turn an outline into an audio story</h1>
+<label for="language">Story language</label>
+<select id="language" aria-describedby="langnote"></select>
+<p class="note" id="langnote" style="margin:.35rem 0 0"></p>
+<label for="outline">Your outline</label>
+<textarea id="outline" placeholder="150 to 250 words: who, where, what happens, how it ends"></textarea>
+<div class="row"><span id="count">0 words</span><button type="button" class="link" id="sample">Use the sample outline</button></div>
+<div class="two">
+<div><label for="narrator">Narrator</label><select id="narrator" class="narr"></select></div>
+<div><label for="mode">Reading</label><select id="mode"><option value="cast">A voice for each character</option><option value="single">One narrator throughout</option></select></div>
+</div>
+<label for="effort">Writer's thinking</label>
+<select id="effort"><option value="none">None: fastest and cheapest</option><option value="low" selected>Low: recommended</option><option value="high">High: slower, costs more</option></select>
+<div class="go"><button id="start">Generate the audio story</button></div>
+<section id="past" hidden><h2>Earlier stories</h2><ul class="plain" id="list"></ul></section>
+</form>
+
+<section id="work" hidden>
+<h1 id="workh">Making your audio story</h1>
+<ol class="steps" id="steps"></ol>
+<p class="note" id="wait">This takes a few minutes. You can close the page: the story will be under Earlier stories.</p>
+<div class="go"><button id="retry" hidden>Retry this step</button></div>
+</section>
+
+<article id="result" hidden>
+<h1 id="title"></h1>
+<audio id="player" controls preload="metadata"></audio>
+<p class="note" id="meta"></p>
+<div class="go" style="margin:0 0 1.8rem"><a id="dl"><button type="button" class="quiet" tabindex="-1">Download audio</button></a><button class="quiet" id="copy">Copy text</button></div>
+<div id="story"></div>
+<details id="fnd"><summary id="fndh"></summary><div id="found"></div></details>
+<details id="chg"><summary id="chgh"></summary><div id="changes"></div></details>
+<details><summary>Read it again in another voice</summary>
+<p class="note">The story stays as it is. Only the voice is paid for again.</p>
+<div class="two">
+<div><label for="narrator2">Narrator</label><select id="narrator2" class="narr"></select></div>
+<div><label for="mode2">Reading</label><select id="mode2"><option value="cast">A voice for each character</option><option value="single">One narrator throughout</option></select></div>
+</div><div class="go"><button id="revoice">Record again</button></div></details>
+</article>
+</main>
+<script>
+const $=id=>document.getElementById(id), show=(...ids)=>['gate','make','work','result'].forEach(i=>$(i).hidden=!ids.includes(i));
+const STEPS=[['plan','Planning characters, dates and scenes'],['write','Writing the story'],['check','Checking and fixing contradictions'],['voice','Recording the narration']];
+const SAMPLE=`Arindam, a night-shift signalman at the remote hill station of Kalijhora, has worked alone for eleven years. Every night at 2:10, he logs the passing of a goods train and drinks his tea in silence. One monsoon night, a passenger train that is on no timetable stops at his platform. A single girl of about nine steps down, soaked and barefoot, holding a brass lantern. She asks him when her father will come to fetch her.
+
+He gives her his shawl and telephones the next station, where the operator tells him no train has passed. When he turns back, the girl is gone, but the shawl lies wet and neatly folded.
+
+She returns each night, always asking the same question. Searching the old registers, Arindam finds a derailment from 1962, caused by a signalman who fell asleep. The signalman's daughter was aboard. His name was Arindam's grandfather's, a man the family never spoke of.
+
+On the anniversary, the train arrives again. Arindam must decide whether to tell her the truth, or take the lantern, answer as her father, and walk her home.`;
+let code='',job=null,timer=null,view=0;
+const store={get(){try{return localStorage.getItem('story-code')||''}catch(e){return ''}},set(v){try{localStorage.setItem('story-code',v)}catch(e){}}};
+let langs=[];
+function fill(sel,mode,code){const L=langs.find(l=>l.code===code);if(!L)return;
+  sel.replaceChildren(...L.voices.map(v=>new Option(`${v.id} (${v.label})`,v.id)));
+  const one=L.voices.length<2;mode.options[0].disabled=one;if(one)mode.value='single'}
+async function options(){if(langs.length)return;langs=(await call('options')).languages;
+  $('language').replaceChildren(...langs.map(l=>new Option(l.name,l.code)));
+  $('langnote').textContent=`Your outline can be in any of these ${langs.length} languages. The story is written and read in the one you choose.`;
+  fill($('narrator'),$('mode'),$('language').value)}
+const words=t=>t.split(/\s+/).filter(w=>/[\p{L}\p{N}]/u.test(w)).length;
+const say=t=>{$('msg').textContent=t||''};
+async function call(action,data={}){
+  let r,j;
+  try{r=await fetch('/',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...data,action,code})})}
+  catch(e){const x=Error('No connection. Trying again may help.');x.net=true;throw x}
+  try{j=await r.json()}catch(e){j={error:'The server gave no answer ('+r.status+').'}}
+  if(!r.ok){const x=Error(j.error||'Something went wrong.');x.status=r.status;x.net=r.status>=500;throw x}
+  return j}
+function gate(m){store.set('');code='';stop();$('new').hidden=true;show('gate');say(m)}
+function fail(e){e.status===401?gate(e.message):say(e.message)}
+function stop(){clearTimeout(timer);view++}
+function count(){const n=words($('outline').value);$('count').textContent=`${n} words`+(n&&(n<150||n>250)?' (150 to 250 works best)':'')}
+async function home(){stop();const v=view;job=null;say('');$('player').pause();$('new').hidden=true;show('make');count();
+  try{await options();if(v!==view)return;const {stories}=await call('list');if(v!==view)return;$('list').replaceChildren(...stories.map(s=>{const li=document.createElement('li'),b=document.createElement('button'),t=document.createElement('span');
+    b.type='button';b.className='link';b.textContent=s.title;b.onclick=()=>open(s.id);t.className='note';t.textContent={running:'In progress',failed:'Stopped'}[s.status]||'';li.append(b,t);return li}));
+    $('past').hidden=!stories.length}catch(e){fail(e)}}
+async function open(id){stop();const v=view;say('');try{const j=await call('get',{id});if(v===view)render(j)}catch(e){if(v===view)fail(e)}}
+function poll(){const v=view;timer=setTimeout(async()=>{try{const j=await call('get',{id:job.id});if(v===view){say('');render(j)}}catch(e){if(v!==view)return;e.net?(say(e.message),poll()):fail(e)}},4000)}
+function render(j){job=j;$('new').hidden=false;
+  if(j.status==='done')return result(j);
+  show('work');const at=STEPS.findIndex(s=>s[0]===j.step),bad=j.status==='failed';
+  $('workh').textContent=bad?'The story stopped':(j.title||'Making your audio story');
+  $('steps').replaceChildren(...STEPS.map(([k,t],i)=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');a.textContent=t;b.textContent=i<at?'Done':i===at?(bad?'Stopped':'Working…'):'';if(i===at)li.className='now';li.append(a,b);return li}));
+  $('retry').hidden=!bad;$('retry').disabled=false;$('wait').hidden=bad;if(bad)say(j.error);else poll()}
+function result(j){show('result');$('title').textContent=j.title;$('player').src=j.audio;$('dl').href=j.download;
+  const c=j.cost||{},sum=Object.values(c).reduce((a,b)=>a+b,0);
+  $('meta').textContent=`${j.words} words. Voices: ${Object.entries(j.cast||{}).map(([k,v])=>`${k} (${v})`).join(', ')}. Estimated cost $${sum.toFixed(2)}: writer $${(c.writer||0).toFixed(2)}, direction $${(c.checker||0).toFixed(2)}, voice $${(c.polly||0).toFixed(2)}.`;
+  $('story').replaceChildren(...j.paras.map(p=>{const e=document.createElement('p');e.textContent=p;return e}));
+  const fd=j.issues;$('fnd').hidden=!fd;if(fd){$('fndh').textContent=`What the check found (${fd.length})`;$('found').replaceChildren(...fd.map(x=>{const e=document.createElement('p');e.textContent=`Paragraph ${x.para}: ${x.problem}`;return e}))}
+  const ch=j.changes||[];$('chg').hidden=!ch.length;$('chgh').textContent=`What the check changed (${ch.length})`;
+  $('changes').replaceChildren(...ch.map(x=>{const d=document.createElement('p');const w=document.createElement('b'),a=document.createElement('del'),b=document.createElement('ins');w.textContent=x.why||'Edited';a.textContent=x.before;b.textContent=x.after;d.append(w,document.createElement('br'),a,document.createElement('br'),b);return d}));
+  fill($('narrator2'),$('mode2'),j.language);$('story').lang=$('title').lang=j.language;$('narrator2').value=j.voice.narrator;$('mode2').value=j.voice.mode;$('revoice').disabled=false}
+async function press(b,f){b.disabled=true;say('');try{await f()}catch(e){fail(e)}finally{b.disabled=false}}
+$('gate').onsubmit=e=>{e.preventDefault();code=$('code').value.trim();if(!code)return;store.set(code);home()};
+$('outline').oninput=count;$('language').onchange=()=>{$('mode').value='cast';fill($('narrator'),$('mode'),$('language').value)};$('sample').onclick=()=>{$('outline').value=SAMPLE;count()};
+$('make').onsubmit=e=>{e.preventDefault();press($('start'),async()=>{const j=await call('start',{language:$('language').value,outline:$('outline').value,narrator:$('narrator').value,mode:$('mode').value,effort:$('effort').value});stop();render(j)})};
+$('new').onclick=home;
+$('retry').onclick=()=>press($('retry'),async()=>{const j=await call('retry',{id:job.id});stop();render(j)});
+$('revoice').onclick=()=>press($('revoice'),async()=>{$('player').pause();const j=await call('revoice',{id:job.id,narrator:$('narrator2').value,mode:$('mode2').value});stop();render(j)});
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(job.title+'\n\n'+job.paras.join('\n\n'));$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy failed'}setTimeout(()=>$('copy').textContent='Copy text',1800)};
+code=store.get();code?home():show('gate');
+</script>
+</body>
+</html>
