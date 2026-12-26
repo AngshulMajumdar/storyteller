@@ -26,6 +26,8 @@ BIBLE = {"outline_language": "en", "scenes": [1], "characters": [
     {"name": "Eleanor", "age": 26, "gender": "female"}, {"name": "Thomas", "age": 30, "gender": "male"}]}
 FAULT, MENDED = "stopping it felt like keeping him", "leaving it stopped felt like keeping him"
 
+LABEL = b"ID3\x04\x00\x00\x00\x00\x00\x02xx"            # what Polly puts before every clip
+
 
 def aws_error(code):
     return ClientError({"Error": {"Code": code, "Message": "simulated"}}, "Call")
@@ -76,7 +78,7 @@ class Polly:
         if self.plain_only and "prosody" in k["Text"]:
             raise aws_error("InvalidSsmlException")
         self.spoken.append((k["VoiceId"], k["LanguageCode"], html.unescape(re.sub("<[^>]+>", "", k["Text"]))))
-        return {"AudioStream": io.BytesIO(b"mp3")}
+        return {"AudioStream": io.BytesIO(LABEL + b"sound")}
 
 
 @pytest.fixture
@@ -187,3 +189,9 @@ def test_access_code_limits_and_bad_input(world):
 def test_a_browser_cannot_start_a_background_step(world):
     r = app.handler({"requestContext": {"http": {"method": "POST"}}, "body": json.dumps({"job": "x", "step": "voice"})}, None)
     assert r["statusCode"] == 401
+
+
+def test_joined_recording_has_no_labels_inside(world):
+    job = app.load(world.start()["id"])
+    audio = app.s3.get_object(Bucket="storyteller-test", Key=job["audio"])["Body"].read()
+    assert audio == b"sound" * len(world.polly.spoken)

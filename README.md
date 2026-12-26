@@ -8,6 +8,8 @@ It runs serverless in your own AWS account and installs with one command.
 
 **Read a sample:** [The Clockmaker's Daughter](examples/the-clockmakers-daughter.md), an outline and the unedited story it became.
 
+**Hear it:** [the narration](https://github.com/AngshulMajumdar/storyteller/raw/main/examples/the-clockmakers-daughter.mp3) (MP3, 8 min 25 s).
+
 ## How it works
 
 ```mermaid
@@ -107,6 +109,6 @@ It checks, among other things, that every word is narrated exactly once, that a 
 | `app/index.html` | The web page |
 | `deploy.sh` | Installs, updates and removes everything |
 | `tests/` | The test suite |
-| `examples/` | A sample story and an outline to try |
+| `examples/` | A sample story with its narration, and an outline to try |
 
 Created by [Angshul Majumdar](https://github.com/AngshulMajumdar).

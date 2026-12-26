@@ -485,6 +485,14 @@ def chunks(text, limit=1400):
     return [c for c in out if c]
 
 
+def bare(mp3):
+    """Drop the ID3 label Polly puts on every clip, so the joined file is one clean stream."""
+    if mp3[:3] == b"ID3" and len(mp3) > 10:
+        size = (mp3[6] << 21) | (mp3[7] << 14) | (mp3[8] << 7) | mp3[9]
+        return mp3[10 + size:]
+    return mp3
+
+
 def speak(item):
     """One Polly request. Falls back to plainer markup, then to the narrator."""
     rate, volume, _ = MOODS[item["mood"]]
@@ -497,7 +505,7 @@ def speak(item):
         try:
             r = polly.synthesize_speech(Engine="generative", VoiceId=voice, LanguageCode=item["locales"][voice], TextType="ssml",
                                         Text=ssml, OutputFormat="mp3", SampleRate="24000")
-            return r["AudioStream"].read(), len(item["text"]), i
+            return bare(r["AudioStream"].read()), len(item["text"]), i
         except ClientError as e:
             bad_request = e.response["Error"]["Code"] in ("InvalidSsmlException", "ValidationException", "EngineNotSupportedException",
                                                           "SsmlMarksNotSupportedForTextTypeException", "LanguageNotSupportedException")
