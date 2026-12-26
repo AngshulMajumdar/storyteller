@@ -8,7 +8,7 @@ It runs serverless in your own AWS account and installs with one command.
 
 **Read a sample:** [The Clockmaker's Daughter](examples/the-clockmakers-daughter.md), an outline and the unedited story it became.
 
-**Hear it:** [the narration](https://github.com/AngshulMajumdar/storyteller/raw/main/examples/the-clockmakers-daughter.mp3) (MP3, 8 min 25 s).
+**Hear it:** [the narration](https://github.com/AngshulMajumdar/storyteller/raw/main/examples/The%20Clockmakers%20Daughter.mp3) (MP3, 8 min 48 s). A different run of the same outline.
 
 ## How it works
 
